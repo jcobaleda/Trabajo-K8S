@@ -1,0 +1,87 @@
+# =============================================================================
+# Valores POR DEFECTO del chart catalogo-api.
+# Cada entorno los sobreescribe con su archivo values-<entorno>.yaml
+#   helm install catalogo ./helm/catalogo-api -f values-dev.yaml
+# =============================================================================
+
+replicaCount: 1
+
+image:
+  # Repositorio de la imagen en el registro (GitHub Container Registry)
+  repository: ghcr.io/usuario-github/catalogo-api
+  # Tag de la imagen. Vacío => se usa .Chart.AppVersion.
+  # El pipeline CI/CD actualiza este valor en values-<entorno>.yaml.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Secretos para registros privados (vacío si la imagen es pública)
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+
+# Configuración de la aplicación -> se publica como ConfigMap y se inyecta
+# como variables de entorno en el contenedor.
+config:
+  APP_ENV: "default"
+  WELCOME_MESSAGE: "Bienvenido al catálogo"
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: nginx
+  host: catalogo.local
+  annotations: {}
+
+# Recursos: requests garantizados y límites máximos
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+# Probes que apuntan a los endpoints de salud del microservicio
+probes:
+  liveness:
+    path: /health/live
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  readiness:
+    path: /health/ready
+    initialDelaySeconds: 3
+    periodSeconds: 5
+
+# Escalado horizontal automático (requiere metrics-server)
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+# Seguridad: contenedor sin root y sistema de archivos de solo lectura
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  fsGroup: 10001
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

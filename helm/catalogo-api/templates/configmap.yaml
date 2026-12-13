@@ -1,0 +1,12 @@
+# Configuración no sensible de la aplicación, tomada de .Values.config
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "catalogo-api.fullname" . }}-config
+  labels:
+    {{- include "catalogo-api.labels" . | nindent 4 }}
+data:
+  APP_NAME: {{ include "catalogo-api.name" . | quote }}
+  {{- range $clave, $valor := .Values.config }}
+  {{ $clave }}: {{ $valor | quote }}
+  {{- end }}

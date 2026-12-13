@@ -1,0 +1,27 @@
+# Application PROD: mismo chart, otros valores, sincronización MANUAL.
+# La promoción a producción se hace cambiando image.tag en values-prod.yaml
+# (vía Pull Request) y pulsando "Sync" en ArgoCD.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: catalogo-api-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: catalogo
+  source:
+    repoURL: https://github.com/usuario-github/k8s-catalogo.git
+    targetRevision: main
+    path: helm/catalogo-api
+    helm:
+      releaseName: catalogo-api
+      valueFiles:
+        - values.yaml
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: catalogo-prod
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

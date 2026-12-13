@@ -1,0 +1,19 @@
+# AppProject: agrupa las aplicaciones del catálogo y limita qué repositorios
+# y destinos (cluster/namespace) pueden usar.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: catalogo
+  namespace: argocd
+spec:
+  description: Proyecto del microservicio catalogo-api
+  sourceRepos:
+    - https://github.com/usuario-github/k8s-catalogo.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: catalogo-dev
+    - server: https://kubernetes.default.svc
+      namespace: catalogo-prod
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

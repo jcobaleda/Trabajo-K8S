@@ -1,0 +1,12 @@
+# Ejecución local rápida sin Kubernetes: docker compose up --build
+services:
+  catalogo-api:
+    build:
+      context: .
+      args:
+        APP_VERSION: local
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV: local
+      WELCOME_MESSAGE: "Catálogo corriendo en Docker Compose"

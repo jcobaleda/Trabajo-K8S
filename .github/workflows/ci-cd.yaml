@@ -1,0 +1,174 @@
+# =============================================================================
+# Pipeline CI/CD de catalogo-api (GitHub Actions)
+#
+# Flujo GitOps:
+#   commit en main ──> 1. Pruebas  ──> 2. Validar chart Helm
+#                  ──> 3. Construir y publicar imagen Docker en GHCR (tag = SHA)
+#                  ──> 4. Actualizar image.tag en values-dev.yaml y hacer commit
+#   ArgoCD vigila la rama main, detecta el nuevo commit y sincroniza el clúster.
+#
+# El pipeline NO necesita credenciales del clúster: solo escribe en Git y en el
+# registro de imágenes. ArgoCD (dentro del clúster) "tira" de los cambios.
+# =============================================================================
+name: CI-CD catalogo-api
+
+on:
+  push:
+    branches: [main]            # rama configurada para desplegar
+    paths:
+      - "app/**"
+      - "helm/**"
+      - ".github/workflows/ci-cd.yaml"
+  pull_request:
+    branches: [main]            # en PRs solo se ejecutan pruebas y validaciones
+  workflow_dispatch: {}         # permite lanzarlo manualmente desde la UI
+
+# Evita que dos ejecuciones en la misma rama actualicen los manifiestos a la vez
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: catalogo-api
+  CHART_PATH: helm/catalogo-api
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. CI: pruebas unitarias del microservicio
+  # ---------------------------------------------------------------------------
+  test:
+    name: Pruebas unitarias
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements-dev.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Ejecutar pytest
+        run: pytest -v
+
+  # ---------------------------------------------------------------------------
+  # 2. CI: validación del chart de Helm para cada entorno
+  # ---------------------------------------------------------------------------
+  helm-lint:
+    name: Validar chart Helm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+
+      - name: helm lint (dev y prod)
+        run: |
+          helm lint $CHART_PATH -f $CHART_PATH/values-dev.yaml
+          helm lint $CHART_PATH -f $CHART_PATH/values-prod.yaml
+
+      - name: helm template (render de prueba)
+        run: |
+          helm template catalogo-api $CHART_PATH -f $CHART_PATH/values-dev.yaml  > /dev/null
+          helm template catalogo-api $CHART_PATH -f $CHART_PATH/values-prod.yaml > /dev/null
+
+  # ---------------------------------------------------------------------------
+  # 3. CI: construir la imagen Docker y publicarla en GitHub Container Registry
+  # ---------------------------------------------------------------------------
+  build-push:
+    name: Construir y publicar imagen
+    needs: [test, helm-lint]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # necesario para publicar en ghcr.io
+    outputs:
+      image: ${{ steps.vars.outputs.image }}
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calcular nombre y tag de la imagen
+        id: vars
+        run: |
+          # GHCR exige el nombre del propietario en minúsculas
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=${REGISTRY}/${OWNER}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          # Tag inmutable = SHA corto del commit (trazabilidad commit <-> imagen)
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          build-args: APP_VERSION=${{ steps.vars.outputs.tag }}
+          tags: |
+            ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
+            ${{ steps.vars.outputs.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------------------
+  # 4. CD: actualizar los manifiestos en Git (GitOps) -> ArgoCD despliega
+  # ---------------------------------------------------------------------------
+  update-manifests:
+    name: Actualizar values-dev.yaml (GitOps)
+    needs: build-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # para hacer commit y push del nuevo tag
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fijar nueva imagen en values-dev.yaml
+        env:
+          IMAGE: ${{ needs.build-push.outputs.image }}
+          TAG: ${{ needs.build-push.outputs.tag }}
+        run: |
+          # yq viene preinstalado en los runners ubuntu-latest
+          yq -i '.image.repository = strenv(IMAGE) | .image.tag = strenv(TAG)' \
+            $CHART_PATH/values-dev.yaml
+          git diff
+
+      - name: Commit y push
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $CHART_PATH/values-dev.yaml
+          if git diff --cached --quiet; then
+            echo "Sin cambios en los manifiestos"; exit 0
+          fi
+          # Los commits hechos con GITHUB_TOKEN no disparan otro workflow,
+          # así que no se produce un bucle infinito. [skip ci] por seguridad.
+          git commit -m "deploy(dev): catalogo-api ${{ needs.build-push.outputs.tag }} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Resumen
+        run: |
+          echo "### Despliegue solicitado :rocket:" >> $GITHUB_STEP_SUMMARY
+          echo "- Imagen: \`${{ needs.build-push.outputs.image }}:${{ needs.build-push.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- ArgoCD sincronizará \`catalogo-api-dev\` automáticamente." >> $GITHUB_STEP_SUMMARY

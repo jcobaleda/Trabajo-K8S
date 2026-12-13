@@ -1,0 +1,33 @@
+# =============================================================================
+# OVERRIDES para el entorno PROD.
+# Más réplicas, autoescalado, ingress y más recursos. La imagen se promueve
+# manualmente (PR que cambia image.tag) tras validar en dev.
+# =============================================================================
+replicaCount: 2
+
+image:
+  repository: ghcr.io/usuario-github/catalogo-api
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+config:
+  APP_ENV: "prod"
+  WELCOME_MESSAGE: "Catálogo - PRODUCCIÓN"
+
+ingress:
+  enabled: true
+  host: catalogo.prod.local
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 60

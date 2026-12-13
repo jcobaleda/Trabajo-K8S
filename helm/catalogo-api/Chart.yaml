@@ -1,0 +1,9 @@
+apiVersion: v2
+name: catalogo-api
+description: Chart de Helm para el microservicio catalogo-api (FastAPI)
+type: application
+# Versión del chart (se incrementa al cambiar plantillas)
+version: 1.0.0
+# Versión de la aplicación por defecto (el pipeline sobreescribe image.tag)
+appVersion: "1.0.0"
+keywords: [microservicio, fastapi, argocd]
