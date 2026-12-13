@@ -8,7 +8,7 @@ replicaCount: 1
 
 image:
   # Repositorio de la imagen en el registro (GitHub Container Registry)
-  repository: ghcr.io/usuario-github/catalogo-api
+  repository: ghcr.io/jcobaleda/catalogo-api
   # Tag de la imagen. Vacío => se usa .Chart.AppVersion.
   # El pipeline CI/CD actualiza este valor en values-<entorno>.yaml.
   tag: ""

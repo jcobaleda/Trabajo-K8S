@@ -8,7 +8,7 @@ metadata:
 spec:
   description: Proyecto del microservicio catalogo-api
   sourceRepos:
-    - https://github.com/usuario-github/k8s-catalogo.git
+    - https://github.com/jcobaleda/Trabajo-K8S.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: catalogo-dev
