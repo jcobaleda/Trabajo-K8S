@@ -4,19 +4,15 @@
 # la rama main; ArgoCD detecta el cambio y sincroniza automáticamente.
 # =============================================================================
 replicaCount: 1
-
 image:
-  repository: ghcr.io/usuario-github/catalogo-api
-  tag: "latest"
+  repository: ghcr.io/jcobaleda/catalogo-api
+  tag: "sha-bbd2480"
   pullPolicy: Always
-
 config:
   APP_ENV: "dev"
   WELCOME_MESSAGE: "Catálogo - entorno de DESARROLLO"
-
 service:
   type: NodePort
-
 resources:
   requests:
     cpu: 25m
