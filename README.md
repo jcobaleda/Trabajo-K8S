@@ -76,6 +76,7 @@ flowchart LR
 ├── scripts/                     # Automatización del entorno local
 │   ├── 00-configurar-usuario.sh
 │   ├── 01-crear-cluster.sh
+│   ├── 01b-instalar-addons.sh
 │   ├── 02-instalar-argocd.sh
 │   └── 03-probar-servicio.sh
 └── docs/GUION_VIDEO.md          # Guion para el video de entrega
@@ -136,6 +137,12 @@ brew install kind helm
 
 ```bash
 ./scripts/01-crear-cluster.sh
+```
+
+Instale los complementos que usa el entorno prod (controlador de Ingress y metrics-server para el HPA):
+
+```bash
+./scripts/01b-instalar-addons.sh
 ```
 
 ### 4.3 Desplegar ArgoCD y registrar las aplicaciones
@@ -224,7 +231,8 @@ Por eso no se guardan credenciales del clúster en GitHub.
 | `update-manifests` falla con 403 | Active *Read and write permissions* para Actions |
 | ArgoCD `Unknown` / repo no accesible | Repo privado sin `repo-secret.yaml`, o URL mal escrita |
 | ArgoCD no despliega inmediatamente | Pulse **Refresh**; por defecto consulta Git cada ~3 minutos |
-| HPA en `<unknown>` | Falta `metrics-server` en el clúster (solo afecta a prod) |
+| HPA en `<unknown>` | Falta `metrics-server` en el clúster (solo afecta a prod) → `./scripts/01b-instalar-addons.sh` |
+| App prod en *Progressing* indefinidamente | El Ingress no tiene ADDRESS porque no hay controlador de Ingress → `./scripts/01b-instalar-addons.sh` |
 
 ---
 
