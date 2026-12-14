@@ -55,7 +55,7 @@ def _reset_db() -> None:
 # --- Endpoints informativos y de salud ---------------------------------------
 @app.get("/")
 def raiz():
-    return {"mensaje": WELCOME_MESSAGE, "servicio": APP_NAME}
+    return {"mensaje": WELCOME_MESSAGE, "servicio": APP_NAME "Novedad": "Despliegue con GITOPS"}
 
 
 @app.get("/info")
