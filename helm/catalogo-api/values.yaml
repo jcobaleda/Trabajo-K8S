@@ -1,16 +1,12 @@
 # =============================================================================
 # Valores POR DEFECTO del chart catalogo-api.
-# Cada entorno los sobreescribe con su archivo values-<entorno>.yaml
-#   helm install catalogo ./helm/catalogo-api -f values-dev.yaml
 # =============================================================================
 
 replicaCount: 1
 
 image:
-  # Repositorio de la imagen en el registro (GitHub Container Registry)
+  # Repositorio de la imagen en el registro
   repository: ghcr.io/jcobaleda/catalogo-api
-  # Tag de la imagen. Vacío => se usa .Chart.AppVersion.
-  # El pipeline CI/CD actualiza este valor en values-<entorno>.yaml.
   tag: ""
   pullPolicy: IfNotPresent
 
@@ -24,11 +20,10 @@ serviceAccount:
   create: true
   name: ""
 
-# Configuración de la aplicación -> se publica como ConfigMap y se inyecta
 # como variables de entorno en el contenedor.
 config:
   APP_ENV: "default"
-  WELCOME_MESSAGE: "Bienvenido al catálogo"
+  WELCOME_MESSAGE: "Bienvenido al catálogo Jonathan Cobaleda Cabrera"
 
 containerPort: 8080
 
@@ -62,7 +57,7 @@ probes:
     initialDelaySeconds: 3
     periodSeconds: 5
 
-# Escalado horizontal automático (requiere metrics-server)
+# Escalado horizontal automático
 autoscaling:
   enabled: false
   minReplicas: 2

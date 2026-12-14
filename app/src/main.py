@@ -6,9 +6,6 @@ Expone una API REST (FastAPI) con:
   - Endpoints de salud para Kubernetes (/health/live y /health/ready)
   - Endpoint /info que muestra versión, entorno y pod que atiende la petición,
     útil para demostrar en el video que el despliegue automático cambió la versión.
-
-Toda la configuración llega por variables de entorno (12-factor), que en
-Kubernetes se inyectan desde el ConfigMap generado por el chart de Helm.
 """
 import os
 import socket
@@ -20,9 +17,9 @@ from pydantic import BaseModel, Field
 
 # --- Configuración desde variables de entorno ---------------------------------
 APP_NAME = os.getenv("APP_NAME", "catalogo-api")
-APP_VERSION = os.getenv("APP_VERSION", "dev")          # lo fija el pipeline (SHA del commit)
-APP_ENV = os.getenv("APP_ENV", "local")                # dev / prod según values-<env>.yaml
-WELCOME_MESSAGE = os.getenv("WELCOME_MESSAGE", "Bienvenido al catálogo")
+APP_VERSION = os.getenv("APP_VERSION", "dev")         
+APP_ENV = os.getenv("APP_ENV", "local")             
+WELCOME_MESSAGE = os.getenv("WELCOME_MESSAGE", "Bienvenido al catálogo Jonathan Cobaleda Cabrera")
 STARTED_AT = datetime.now(timezone.utc).isoformat()
 
 app = FastAPI(title=APP_NAME, version=APP_VERSION)
