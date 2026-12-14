@@ -79,7 +79,7 @@ flowchart LR
 │   ├── 01b-instalar-addons.sh
 │   ├── 02-instalar-argocd.sh
 │   └── 03-probar-servicio.sh
-└── docs/GUION_VIDEO.md          # Guion para el video de entrega
+└── docs/EVIDENCIAS.md           # Evidencias de todo el proceso (salidas reales, pipeline, ArgoCD)
 ```
 
 ---
