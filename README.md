@@ -220,6 +220,7 @@ Por eso no se guardan credenciales del clúster en GitHub.
 | Síntoma | Causa / solución |
 |---|---|
 | Pod en `ImagePullBackOff` | El paquete de GHCR es privado → hágalo público o configure `imagePullSecrets` |
+| `no match for platform in manifest` | La imagen no tiene la arquitectura del nodo (p. ej. Mac Apple Silicon = arm64). El pipeline construye `linux/amd64,linux/arm64` con QEMU + Buildx |
 | `update-manifests` falla con 403 | Active *Read and write permissions* para Actions |
 | ArgoCD `Unknown` / repo no accesible | Repo privado sin `repo-secret.yaml`, o URL mal escrita |
 | ArgoCD no despliega inmediatamente | Pulse **Refresh**; por defecto consulta Git cada ~3 minutos |
