@@ -3,7 +3,6 @@
 **Autor:** Jonathan Cobaleda Cabrera
 **Repositorio:** https://github.com/jcobaleda/Trabajo-K8S
 **Fecha:** 13 y 14 de diciembre de 2026
-**Video de la presentación:** `Actividad kubernetes.mov` (12 min 40 s), entregado aparte porque pesa 137 MB y GitHub no admite archivos de más de 100 MB. Ver la [sección 12](#12-video-de-la-presentación).
 
 Este documento reúne las evidencias reales de cada etapa del trabajo: construcción del microservicio, contenedor Docker, chart de Helm, despliegue en Kubernetes con ArgoCD y automatización con GitHub Actions. Incluye también los problemas que aparecieron y cómo se resolvieron.
 
