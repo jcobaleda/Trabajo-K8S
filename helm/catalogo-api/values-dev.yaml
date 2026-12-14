@@ -6,7 +6,7 @@
 replicaCount: 1
 image:
   repository: ghcr.io/jcobaleda/catalogo-api
-  tag: "sha-b9d3bac"
+  tag: "sha-10463bd"
   pullPolicy: Always
 config:
   APP_ENV: "dev"
